@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Concrete Calculator — Free Site Tool</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f2f4f7; color: #1c2733; line-height: 1.5; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin-bottom: 4px; }
+  .sub { color: #5b6b7a; margin-bottom: 24px; }
+  .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .card h2 { font-size: 18px; margin-bottom: 12px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
+  input, select { width: 100%; padding: 10px 12px; font-size: 16px; border: 1px solid #cbd5de; border-radius: 8px; }
+  .row { display: flex; gap: 12px; }
+  .row > div { flex: 1; }
+  button { width: 100%; padding: 13px; margin-top: 16px; font-size: 17px; font-weight: 700; color: #fff; background: #0b6e4f; border: 0; border-radius: 8px; cursor: pointer; }
+  button:hover { background: #095c42; }
+  .result { display: none; }
+  .result table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .result td { padding: 8px 4px; border-bottom: 1px solid #e6ebef; }
+  .result td:last-child { text-align: right; font-weight: 700; }
+  .big { font-size: 22px; font-weight: 800; color: #0b6e4f; }
+  .note { font-size: 13px; color: #5b6b7a; margin-top: 12px; }
+  footer { text-align: center; color: #5b6b7a; font-size: 13px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🏗️ Concrete Calculator</h1>
+  <p class="sub">Free tool for site engineers. No install, no signup, works offline.</p>
+
+  <div class="card">
+    <h2>1. Concrete volume</h2>
+    <div class="row">
+      <div><label>Length (m)</label><input id="len" type="number" min="0" step="0.01" placeholder="e.g. 10"></div>
+      <div><label>Width (m)</label><input id="wid" type="number" min="0" step="0.01" placeholder="e.g. 5"></div>
+      <div><label>Depth (m)</label><input id="dep" type="number" min="0" step="0.01" placeholder="e.g. 0.15"></div>
+    </div>
+    <label>Concrete grade</label>
+    <select id="grade">
+      <option value="1,3,6">M10 — 1 : 3 : 6</option>
+      <option value="1,2,4">M15 — 1 : 2 : 4</option>
+      <option value="1,1.5,3" selected>M20 — 1 : 1.5 : 3</option>
+      <option value="1,1,2">M25 — 1 : 1 : 2</option>
+      <option value="1,0.75,1.5">M30 — 1 : 0.75 : 1.5</option>
+    </select>
+    <button onclick="calcConcrete()">Calculate concrete</button>
+    <div class="result" id="resConcrete">
+      <table>
+        <tr><td>Wet volume</td><td id="wetVol"></td></tr>
+        <tr><td>Dry volume (× 1.54)</td><td id="dryVol"></td></tr>
+        <tr><td>Cement</td><td id="cement"></td></tr>
+        <tr><td>Sand</td><td id="sand"></td></tr>
+        <tr><td>Aggregate (20 mm)</td><td id="agg"></td></tr>
+        <tr><td>Water (approx, w/c 0.5)</td><td id="water"></td></tr>
+      </table>
+      <p class="note">Cement density 1440 kg/m³, sand 1600 kg/m³, aggregate 1500 kg/m³. Add 5–10% wastage on site.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Steel bar weight</h2>
+    <div class="row">
+      <div>
+        <label>Bar diameter</label>
+        <select id="dia">
+          <option value="8">8 mm</option>
+          <option value="10">10 mm</option>
+          <option value="12" selected>12 mm</option>
+          <option value="16">16 mm</option>
+          <option value="20">20 mm</option>
+          <option value="25">25 mm</option>
+        </select>
+      </div>
+      <div><label>Total length (m)</label><input id="steelLen" type="number" min="0" step="0.01" placeholder="e.g. 100"></div>
+    </div>
+    <button onclick="calcSteel()">Calculate steel</button>
+    <div class="result" id="resSteel">
+      <p style="margin-top:10px">Weight per metre: <b id="wpm"></b></p>
+      <p class="big" id="steelTotal"></p>
+      <p class="note">Formula: weight (kg/m) = diameter² / 162.</p>
+    </div>
+  </div>
+
+  <footer>Concrete Calculator — free &amp; open source (MIT). Made for site engineers.</footer>
+</div>
+
+<script>
+function num(id) { var v = parseFloat(document.getElementById(id).value); return isNaN(v) ? 0 : v; }
+function calcConcrete() {
+  var vol = num('len') * num('wid') * num('dep');
+  if (vol <= 0) { alert('Please enter length, width and depth.'); return; }
+  var parts = document.getElementById('grade').value.split(',').map(Number);
+  var total = parts[0] + parts[1] + parts[2];
+  var dry = vol * 1.54;
+  var cementVol = dry * parts[0] / total;
+  var cementKg = cementVol * 1440;
+  var sandVol = dry * parts[1] / total;
+  var aggVol = dry * parts[2] / total;
+  document.getElementById('wetVol').textContent = vol.toFixed(2) + ' m³';
+  document.getElementById('dryVol').textContent = dry.toFixed(2) + ' m³';
+  document.getElementById('cement').textContent = (cementKg / 50).toFixed(1) + ' bags (' + cementKg.toFixed(0) + ' kg)';
+  document.getElementById('sand').textContent = sandVol.toFixed(2) + ' m³ (' + (sandVol * 1600).toFixed(0) + ' kg)';
+  document.getElementById('agg').textContent = aggVol.toFixed(2) + ' m³ (' + (aggVol * 1500).toFixed(0) + ' kg)';
+  document.getElementById('water').textContent = (cementKg * 0.5).toFixed(0) + ' litres';
+  document.getElementById('resConcrete').style.display = 'block';
+}
+function calcSteel() {
+  var d = parseFloat(document.getElementById('dia').value);
+  var L = num('steelLen');
+  if (L <= 0) { alert('Please enter total length.'); return; }
+  var wpm = (d * d) / 162;
+  document.getElementById('wpm').textContent = wpm.toFixed(3) + ' kg/m';
+  document.getElementById('steelTotal').textContent = 'Total: ' + (wpm * L).toFixed(1) + ' kg';
+  document.getElementById('resSteel').style.display = 'block';
+}
+</script>
+</body>
+</html>
